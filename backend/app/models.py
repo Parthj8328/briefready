@@ -90,5 +90,26 @@ class ScopingItem(BaseModel):
     needs_review: bool = False
 
 
+class BriefSection(BaseModel):
+    category: ScopingCategory
+    label: str
+    value: str
+    confirmed: bool
+
+
+class DeliverableItem(BaseModel):
+    category: ScopingCategory
+    label: str
+    text: str
+    confirmed: bool
+
+
+class ProjectBrief(BaseModel):
+    sections: list[BriefSection]
+    deliverables: list[DeliverableItem]
+
+
 class AnalyzeResponse(BaseModel):
     items: list[ScopingItem]
+    brief: ProjectBrief
+    vague_terms_found: list[str] = []

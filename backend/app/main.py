@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.brief import build_brief
 from app.config import (
     RATE_LIMIT_MAX_REQUESTS,
     RATE_LIMIT_WINDOW_SECONDS,
@@ -11,12 +12,13 @@ from app.config import (
 from app.gemini import AnalysisError, analyze_with_gemini
 from app.models import AnalyzeRequest, AnalyzeResponse, HealthResponse
 from app.rate_limit import InMemoryRateLimiter
+from app.verify import find_vague_terms, verify_items
 
 
 app = FastAPI(
     title="BriefReady API",
     description="Turns a vague client message into a structured, checkable project brief.",
-    version="0.2.0",
+    version="0.3.0",
 )
 
 app.add_middleware(
@@ -82,5 +84,13 @@ def analyze_message(payload: AnalyzeRequest, request: Request) -> AnalyzeRespons
     client_ip = request.client.host if request.client else "unknown"
     rate_limiter.check(client_ip)
 
-    items = analyze_with_gemini(payload.message)
-    return AnalyzeResponse(items=items)
+    raw_items = analyze_with_gemini(payload.message)
+    verified_items = verify_items(raw_items, payload.message)
+    vague_terms_found = find_vague_terms(payload.message)
+    brief = build_brief(verified_items)
+
+    return AnalyzeResponse(
+        items=verified_items,
+        brief=brief,
+        vague_terms_found=vague_terms_found,
+    )

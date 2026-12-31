@@ -158,7 +158,9 @@ def test_scoping_item_and_response_models() -> None:
         question=None,
         priority="high",
     )
-    payload = AnalyzeResponse(items=[item])
+    from app.brief import build_brief
+
+    payload = AnalyzeResponse(items=[item], brief=build_brief([item]), vague_terms_found=[])
     assert payload.items[0].needs_review is False
 
     with pytest.raises(ValidationError):
