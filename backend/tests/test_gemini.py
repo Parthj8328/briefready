@@ -198,6 +198,26 @@ def test_server_error_maps_to_503_without_retry() -> None:
     assert len(fake.models.calls) == 1
 
 
+def test_invalid_api_key_400_maps_to_auth_config_error() -> None:
+    api_error = errors.ClientError(
+        400,
+        {
+            "error": {
+                "code": 400,
+                "message": "API key not valid. Please pass a valid API key.",
+                "status": "INVALID_ARGUMENT",
+                "details": [{"reason": "API_KEY_INVALID"}],
+            }
+        },
+    )
+    fake = FakeClient([api_error])
+    with pytest.raises(ConfigError) as exc_info:
+        analyze_with_gemini("Hi, I need a website.", client=fake)  # type: ignore[arg-type]
+    assert exc_info.value.status_code == 503
+    assert "authentication failed" in exc_info.value.detail.lower()
+    assert len(fake.models.calls) == 1
+
+
 def test_api_returns_502_and_no_items_on_invalid_ai_output(monkeypatch: pytest.MonkeyPatch) -> None:
     def fail(_message: str) -> list[object]:
         raise InvalidAIOutputError()

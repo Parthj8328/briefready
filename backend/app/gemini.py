@@ -88,9 +88,10 @@ def create_gemini_client(api_key: str) -> genai.Client:
 
 def _map_api_error(exc: errors.APIError) -> AnalysisError:
     code = getattr(exc, "code", None)
+    text = f"{getattr(exc, 'message', '')} {getattr(exc, 'details', '')} {exc}"
     if code == 429:
         return QuotaExceededError()
-    if code in (401, 403):
+    if code in (401, 403) or (code == 400 and "API_KEY_INVALID" in text):
         return ConfigError("AI service authentication failed. Check server API key configuration.")
     if code == 404:
         return ConfigError("Configured AI model was not found. Check GEMINI_MODEL.")
