@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { buildHighlightedSegments, findQuoteRange } from "../lib/highlight";
 
 const CATEGORY_LABELS = {
@@ -72,9 +72,9 @@ function ScopingItemCard({ item, isSelected, onToggleQuote, originalMessage }) {
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-display text-base text-ink">
+        <h3 className="font-display text-base text-ink">
           {formatCategory(item.category)}
-        </h4>
+        </h3>
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${statusInfo.badgeClass}`}
@@ -102,14 +102,14 @@ function ScopingItemCard({ item, isSelected, onToggleQuote, originalMessage }) {
       )}
 
       {item.requirement && item.status !== "missing" && (
-        <p className="mt-2.5 text-sm font-semibold text-ink">
+        <p className="mt-2.5 text-sm font-semibold text-ink break-words">
           {item.requirement}
         </p>
       )}
 
       {hasQuote && (
         <div className="mt-2.5 flex flex-col gap-2 rounded-xl border border-ink/20 bg-cream/70 p-3 sm:flex-row sm:items-start sm:justify-between">
-          <blockquote className="text-sm italic text-ink/85">
+          <blockquote className="min-w-0 text-sm italic text-ink/85 break-words">
             &ldquo;{item.quote}&rdquo;
           </blockquote>
           {quoteMatches && (
@@ -117,7 +117,7 @@ function ScopingItemCard({ item, isSelected, onToggleQuote, originalMessage }) {
               type="button"
               onClick={() => onToggleQuote(item.category)}
               aria-pressed={isSelected}
-              className={`shrink-0 cursor-pointer rounded-lg border border-ink px-2.5 py-1 text-xs font-bold transition focus:outline-none focus:ring-2 focus:ring-ink ${
+              className={`min-h-[36px] shrink-0 self-start cursor-pointer rounded-lg border border-ink px-3 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink sm:self-auto ${
                 isSelected
                   ? "bg-yellow text-ink"
                   : "bg-white text-ink hover:bg-yellow/40"
@@ -130,7 +130,7 @@ function ScopingItemCard({ item, isSelected, onToggleQuote, originalMessage }) {
       )}
 
       {item.question && item.status !== "confirmed" && (
-        <p className="mt-2.5 text-sm text-ink/80">
+        <p className="mt-2.5 text-sm text-ink/80 break-words">
           <span className="font-bold text-ink">Follow-up question: </span>
           {item.question}
         </p>
@@ -139,8 +139,25 @@ function ScopingItemCard({ item, isSelected, onToggleQuote, originalMessage }) {
   );
 }
 
-export function AnalysisView({ originalMessage, analysis, onBack, onOpenBrief }) {
+export function AnalysisView({
+  originalMessage,
+  analysis,
+  onBack,
+  onOpenBrief,
+  headingRef,
+}) {
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const messageCardRef = useRef(null);
+
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setSelectedCategory(null);
+      }
+    }
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, []);
 
   const items = analysis?.items || [];
   const vagueTerms = analysis?.vague_terms_found || [];
@@ -170,38 +187,49 @@ export function AnalysisView({ originalMessage, analysis, onBack, onOpenBrief })
   );
 
   function handleToggleQuote(category) {
-    setSelectedCategory((prev) => (prev === category ? null : category));
+    setSelectedCategory((prev) => {
+      const next = prev === category ? null : category;
+      // On narrow mobile screens, bring the original message card into view so the highlight is visible.
+      if (next && window.innerWidth < 1024 && messageCardRef.current) {
+        messageCardRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return next;
+    });
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 inline-block rounded-full bg-olive px-3 py-1 text-xs font-semibold uppercase tracking-wide text-cream">
             Step 2 of 3 &middot; Verified analysis
           </p>
-          <h1 className="text-3xl leading-tight tracking-tight text-ink sm:text-4xl">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-2xl leading-tight tracking-tight text-ink focus:outline-none sm:text-4xl"
+          >
             Every claim traced to the message.
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-ink/80 sm:text-base">
             Select <span className="font-semibold">Trace quote</span> on any
             confirmed or unclear item to highlight its exact words in the
-            original client message.
+            original client message. Press <kbd className="rounded border border-ink/40 bg-white px-1 py-0.5 text-xs font-semibold">Esc</kbd> to clear.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
           <button
             type="button"
             onClick={onBack}
-            className="shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-cream-light px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-olive-light focus:outline-none focus:ring-2 focus:ring-ink"
+            className="min-h-[44px] w-full shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-cream-light px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-olive-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink sm:w-auto"
           >
             Back to message
           </button>
           <button
             type="button"
             onClick={onOpenBrief}
-            className="shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-yellow px-4 py-2.5 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow-hover focus:outline-none focus:ring-2 focus:ring-ink"
+            className="min-h-[44px] w-full shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-yellow px-4 py-2.5 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink sm:w-auto"
           >
             View brief &amp; questions
           </button>
@@ -244,15 +272,18 @@ export function AnalysisView({ originalMessage, analysis, onBack, onOpenBrief })
       </dl>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <aside className="lg:col-span-5 lg:sticky lg:top-6 lg:self-start">
-          <div className="rounded-3xl border-2 border-ink bg-cream-light p-5 shadow-[6px_6px_0px_#1e1e16]">
+        <aside
+          ref={messageCardRef}
+          className="scroll-mt-4 lg:col-span-5 lg:sticky lg:top-6 lg:self-start"
+        >
+          <div className="rounded-3xl border-2 border-ink bg-cream-light p-4 shadow-[4px_4px_0px_#1e1e16] sm:p-5 sm:shadow-[6px_6px_0px_#1e1e16]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg text-ink">Original message</h2>
               {selectedItem && (
                 <button
                   type="button"
                   onClick={() => setSelectedCategory(null)}
-                  className="cursor-pointer rounded-lg border border-ink bg-white px-2.5 py-1 text-xs font-bold text-ink transition hover:bg-cream focus:outline-none focus:ring-2 focus:ring-ink"
+                  className="cursor-pointer rounded-lg border border-ink bg-white px-2.5 py-1 text-xs font-bold text-ink transition hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                 >
                   Clear highlight
                 </button>
@@ -280,7 +311,7 @@ export function AnalysisView({ originalMessage, analysis, onBack, onOpenBrief })
               </p>
             )}
 
-            <div className="mt-3 max-h-[60vh] overflow-y-auto rounded-2xl border-2 border-ink bg-white p-4 text-sm leading-relaxed text-ink whitespace-pre-wrap break-words sm:text-base">
+            <div className="mt-3 max-h-[45vh] overflow-y-auto rounded-2xl border-2 border-ink bg-white p-4 text-sm leading-relaxed text-ink whitespace-pre-wrap break-words sm:text-base lg:max-h-[60vh]">
               {segments.map((segment, index) => {
                 if (segment.kind === "quote") {
                   return (
@@ -396,7 +427,7 @@ export function AnalysisView({ originalMessage, analysis, onBack, onOpenBrief })
             <button
               type="button"
               onClick={onOpenBrief}
-              className="cursor-pointer rounded-xl border-2 border-ink bg-yellow px-5 py-3 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow-hover focus:outline-none focus:ring-2 focus:ring-ink sm:text-base"
+              className="min-h-[44px] w-full cursor-pointer rounded-xl border-2 border-ink bg-yellow px-5 py-3 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink sm:w-auto sm:text-base"
             >
               Continue to brief &amp; questions
             </button>

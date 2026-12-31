@@ -38,6 +38,7 @@ export function BriefView({
   onToggleDeliverableChecked,
   onBackToAnalysis,
   onStartOver,
+  headingRef,
 }) {
   const [copiedKey, setCopiedKey] = useState(null);
   const [copyError, setCopyError] = useState(null);
@@ -73,13 +74,17 @@ export function BriefView({
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="mb-2 inline-block rounded-full bg-olive px-3 py-1 text-xs font-semibold uppercase tracking-wide text-cream">
             Step 3 of 3 &middot; Project brief &amp; questions
           </p>
-          <h1 className="text-3xl leading-tight tracking-tight text-ink sm:text-4xl">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-2xl leading-tight tracking-tight text-ink focus:outline-none sm:text-4xl"
+          >
             Editable brief ready to share.
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-ink/80 sm:text-base">
@@ -90,11 +95,11 @@ export function BriefView({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           <button
             type="button"
             onClick={onBackToAnalysis}
-            className="cursor-pointer rounded-xl border-2 border-ink bg-cream-light px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-olive-light focus:outline-none focus:ring-2 focus:ring-ink"
+            className="min-h-[44px] cursor-pointer rounded-xl border-2 border-ink bg-cream-light px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-olive-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >
             Back to analysis
           </button>
@@ -106,19 +111,29 @@ export function BriefView({
                 formatFullText(sectionsState, deliverablesState, questions)
               )
             }
-            className="cursor-pointer rounded-xl border-2 border-ink bg-yellow px-4 py-2.5 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow-hover focus:outline-none focus:ring-2 focus:ring-ink"
+            className="min-h-[44px] cursor-pointer rounded-xl border-2 border-ink bg-yellow px-4 py-2.5 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >
             {copiedKey === "all" ? "Copied all" : "Copy brief & questions"}
           </button>
           <button
             type="button"
             onClick={onStartOver}
-            className="cursor-pointer rounded-xl border-2 border-ink bg-ink px-4 py-2.5 text-sm font-bold text-cream transition hover:bg-ink/90 focus:outline-none focus:ring-2 focus:ring-yellow"
+            className="min-h-[44px] cursor-pointer rounded-xl border-2 border-ink bg-ink px-4 py-2.5 text-sm font-bold text-cream transition hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow"
           >
             Start over
           </button>
         </div>
       </div>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {copiedKey === "all"
+          ? "Copied brief and questions to clipboard."
+          : copiedKey === "brief"
+            ? "Copied brief to clipboard."
+            : copiedKey === "questions"
+              ? "Copied client questions to clipboard."
+              : ""}
+      </p>
 
       {copyError && (
         <div
@@ -137,7 +152,7 @@ export function BriefView({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          <div className="rounded-3xl border-2 border-ink bg-cream-light p-5 shadow-[6px_6px_0px_#1e1e16] sm:p-6">
+          <div className="rounded-3xl border-2 border-ink bg-cream-light p-4 shadow-[4px_4px_0px_#1e1e16] sm:p-6 sm:shadow-[6px_6px_0px_#1e1e16]">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-xl text-ink">Project brief</h2>
@@ -212,7 +227,7 @@ export function BriefView({
             </div>
           </div>
 
-          <div className="rounded-3xl border-2 border-ink bg-cream-light p-5 shadow-[6px_6px_0px_#1e1e16] sm:p-6">
+          <div className="rounded-3xl border-2 border-ink bg-cream-light p-4 shadow-[4px_4px_0px_#1e1e16] sm:p-6 sm:shadow-[6px_6px_0px_#1e1e16]">
             <h2 className="text-xl text-ink">Deliverables checklist</h2>
             <p className="mt-1 text-xs text-ink/75 sm:text-sm">
               Check off agreed deliverables and refine descriptions as needed.
@@ -282,7 +297,7 @@ export function BriefView({
         </div>
 
         <aside className="lg:col-span-5 lg:sticky lg:top-6 lg:self-start">
-          <div className="rounded-3xl border-2 border-ink bg-cream-light p-5 shadow-[6px_6px_0px_#1e1e16] sm:p-6">
+          <div className="rounded-3xl border-2 border-ink bg-cream-light p-4 shadow-[4px_4px_0px_#1e1e16] sm:p-6 sm:shadow-[6px_6px_0px_#1e1e16]">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-xl text-ink">Client questions</h2>
@@ -339,7 +354,7 @@ export function BriefView({
                       <p className="text-xs font-bold uppercase tracking-wide text-ink/65">
                         {CATEGORY_LABELS[item.category] || item.category}
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed text-ink">
+                      <p className="mt-1 text-sm leading-relaxed text-ink break-words">
                         {item.question}
                       </p>
                     </li>
