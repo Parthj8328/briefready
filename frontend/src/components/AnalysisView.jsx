@@ -139,7 +139,7 @@ function ScopingItemCard({ item, isSelected, onToggleQuote, originalMessage }) {
   );
 }
 
-export function AnalysisView({ originalMessage, analysis, onBack }) {
+export function AnalysisView({ originalMessage, analysis, onBack, onOpenBrief }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
 
   const items = analysis?.items || [];
@@ -190,13 +190,22 @@ export function AnalysisView({ originalMessage, analysis, onBack }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onBack}
-          className="shrink-0 self-start cursor-pointer rounded-xl border-2 border-ink bg-cream-light px-4 py-2.5 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow/30 focus:outline-none focus:ring-2 focus:ring-ink sm:self-auto"
-        >
-          Back to message
-        </button>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={onBack}
+            className="shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-cream-light px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-olive-light focus:outline-none focus:ring-2 focus:ring-ink"
+          >
+            Back to message
+          </button>
+          <button
+            type="button"
+            onClick={onOpenBrief}
+            className="shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-yellow px-4 py-2.5 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow-hover focus:outline-none focus:ring-2 focus:ring-ink"
+          >
+            View brief &amp; questions
+          </button>
+        </div>
       </div>
 
       <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -382,6 +391,16 @@ export function AnalysisView({ originalMessage, analysis, onBack }) {
               </section>
             );
           })}
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onOpenBrief}
+              className="cursor-pointer rounded-xl border-2 border-ink bg-yellow px-5 py-3 text-sm font-bold text-ink shadow-[3px_3px_0px_#1e1e16] transition hover:bg-yellow-hover focus:outline-none focus:ring-2 focus:ring-ink sm:text-base"
+            >
+              Continue to brief &amp; questions
+            </button>
+          </div>
         </div>
       </div>
     </section>
