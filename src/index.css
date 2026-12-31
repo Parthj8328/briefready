@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1e1e16;
+  --color-cream: #f6ebdd;
+  --color-cream-soft: #faf4ec;
+  --color-sun: #fdbe02;
+  --color-olive: #626a52;
+  --color-olive-dark: #49503d;
+  --font-display: "Archivo Black", system-ui, sans-serif;
+  --font-sans: "Archivo", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
