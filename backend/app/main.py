@@ -1,16 +1,22 @@
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.config import get_allowed_origins
+from app.config import (
+    RATE_LIMIT_MAX_REQUESTS,
+    RATE_LIMIT_WINDOW_SECONDS,
+    get_allowed_origins,
+)
+from app.gemini import AnalysisError, analyze_with_gemini
 from app.models import AnalyzeRequest, AnalyzeResponse, HealthResponse
+from app.rate_limit import InMemoryRateLimiter
 
 
 app = FastAPI(
     title="BriefReady API",
     description="Turns a vague client message into a structured, checkable project brief.",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 app.add_middleware(
@@ -19,6 +25,11 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type"],
+)
+
+rate_limiter = InMemoryRateLimiter(
+    max_requests=RATE_LIMIT_MAX_REQUESTS,
+    window_seconds=RATE_LIMIT_WINDOW_SECONDS,
 )
 
 
@@ -53,16 +64,23 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     )
 
 
+@app.exception_handler(AnalysisError)
+async def analysis_exception_handler(_request: Request, exc: AnalysisError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+    )
+
+
 @app.get("/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)
-def analyze_message(payload: AnalyzeRequest) -> AnalyzeResponse:
-    # Input is validated by AnalyzeRequest. AI analysis is added in Phase 2.
-    _ = payload
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Analysis engine is not yet enabled.",
-    )
+def analyze_message(payload: AnalyzeRequest, request: Request) -> AnalyzeResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(client_ip)
+
+    items = analyze_with_gemini(payload.message)
+    return AnalyzeResponse(items=items)

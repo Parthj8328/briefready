@@ -3,11 +3,30 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.config import MAX_MESSAGE_LENGTH
-from app.main import app
+from app.main import app, rate_limiter
 from app.models import AnalyzeResponse, SCOPING_CATEGORIES, ScopingItem
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limiter() -> None:
+    rate_limiter.reset()
+
+
+def _sample_items() -> list[ScopingItem]:
+    return [
+        ScopingItem(
+            category=category,
+            requirement="e-commerce website" if category == "project type" else None,
+            status="confirmed" if category == "project type" else "missing",
+            quote="e-commerce website" if category == "project type" else None,
+            question=None if category == "project type" else f"Can you clarify {category}?",
+            priority="high",
+        )
+        for category in SCOPING_CATEGORIES
+    ]
 
 
 def test_health_returns_ok() -> None:
@@ -45,11 +64,12 @@ def test_rejects_message_over_max_length_with_padding_spaces() -> None:
     assert str(MAX_MESSAGE_LENGTH) in response.json()["detail"]
 
 
-def test_accepts_message_at_exact_max_length() -> None:
+def test_accepts_message_at_exact_max_length(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.main.analyze_with_gemini", lambda _msg: _sample_items())
     boundary_message = "a" * MAX_MESSAGE_LENGTH
     response = client.post("/api/analyze", json={"message": boundary_message})
-    assert response.status_code == 501
-    assert "not yet enabled" in response.json()["detail"].lower()
+    assert response.status_code == 200
+    assert len(response.json()["items"]) == 11
 
 
 def test_rejects_missing_message_field() -> None:
@@ -75,14 +95,16 @@ def test_rejects_invalid_json_body() -> None:
     assert "json" in response.json()["detail"].lower()
 
 
-def test_valid_sample_message_passes_validation() -> None:
+def test_valid_sample_message_returns_all_categories(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.main.analyze_with_gemini", lambda _msg: _sample_items())
     sample = (
         "Hi, I need a modern e-commerce website for my clothing store. "
         "I need it ASAP, keep it simple."
     )
     response = client.post("/api/analyze", json={"message": sample})
-    assert response.status_code == 501
-    assert "detail" in response.json()
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert [item["category"] for item in items] == list(SCOPING_CATEGORIES)
 
 
 def test_cors_allows_configured_frontend_origin() -> None:

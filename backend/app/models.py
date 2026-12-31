@@ -65,6 +65,21 @@ class AnalyzeRequest(BaseModel):
         return value
 
 
+class GeminiScopingItem(BaseModel):
+    """Schema requested directly from Gemini structured output."""
+
+    category: ScopingCategory
+    requirement: str | None
+    status: ItemStatus
+    quote: str | None
+    question: str | None
+    priority: ItemPriority
+
+
+class GeminiAnalysisOutput(BaseModel):
+    items: list[GeminiScopingItem]
+
+
 class ScopingItem(BaseModel):
     category: ScopingCategory
     requirement: str | None = None
