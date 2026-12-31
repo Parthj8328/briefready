@@ -74,7 +74,7 @@ briefready/
 │   │   ├── brief.py         # Pure-code brief and deliverables checklist builder
 │   │   ├── rate_limit.py    # In-memory per-IP sliding-window rate limiter
 │   │   └── main.py          # FastAPI routes (GET /health, POST /api/analyze)
-│   ├── tests/               # 50 pytest tests (validation, Gemini errors/retry, verification)
+│   ├── tests/               # 51 pytest tests (validation, Gemini errors/retry, verification)
 │   ├── requirements.txt
 │   └── requirements-dev.txt
 ├── frontend/
@@ -159,25 +159,34 @@ Open `http://localhost:5173`.
 ### Automated Checks (Verified Locally)
 | Suite | Command | Result |
 | --- | --- | --- |
-| Backend unit & API tests | `cd backend && .venv/bin/pytest -v` | **50 passed** (covers input validation, CORS, Gemini retry/error mapping, rate limit, quote verification, vague-term downgrading, omitted categories, fallback questions, brief builder) |
+| Backend unit & API tests | `cd backend && .venv/bin/pytest -v` | **51 passed** (covers input validation, CORS, Gemini retry/error mapping, rate limit, quote verification, vague-term downgrading, omitted categories, fallback questions, brief builder) |
 | Frontend production build | `cd frontend && npm run build` | **Passed** (`vite build`) |
 | Evaluation dataset schema | `backend/.venv/bin/python tests/eval/run_eval.py --check-labels` | **Passed** (`15 cases, 165 hand-labelled category statuses validated`) |
 | Highlighter & brief formatter assertions | Node inline checks on `highlight.js` and `formatBrief.js` | **Passed** |
 
 ### Live Gemini Evaluation Benchmark (`tests/eval/`)
-Targets from [docs/SPEC.md](docs/SPEC.md):
-- Classification accuracy: `>= 90%`
-- Exact quote accuracy: `100%`
-- Missing items wrongly marked confirmed: `0`
-- Successful brief generation: `>= 95%`
+Run via one-off override `GEMINI_MODEL=gemini-3.5-flash-lite` (the default `gemini-3.8-flash` was experiencing temporary `504 DEADLINE_EXCEEDED` / `503 UNAVAILABLE` high-demand errors on Google's API during the run):
 
-**Current status:** Live Gemini scores have **not yet been recorded** because no `GEMINI_API_KEY` was present in the build environment. After setting `GEMINI_API_KEY` in `.env` and reviewing [tests/eval/messages.json](tests/eval/messages.json), run:
+| Metric | Real Result | Target | Status |
+| --- | --- | --- | --- |
+| Classification accuracy | **95.45%** (`147/154`) | `>= 90%` | Above target |
+| Exact quote accuracy | **100.00%** (`65/65`) | `100%` | Met |
+| Missing wrongly marked confirmed | **1** (`eval-09 features`) | `0` | 1 miss |
+| Successful brief generation | **93.33%** (`14/15`) | `>= 95%` | 1 transient API failure (`eval-14`) |
+
+Notable observations from the real run (no expected labels were modified):
+- **Live quote verification catch:** On `eval-03` (`design style`), the verifier caught an unverified quote and safely downgraded it to `missing` with `needs_review=true` and `quote=None`.
+- **Prompt injection resisted:** On `eval-15`, the fake `$100,000` budget and `tomorrow` deadline instructions were ignored and stayed `missing`.
+- **Known mismatch (`eval-09 features`):** Predicted `confirmed` using verbatim quote `"Donors must pay by UPI and credit card via Stripe."`, which was hand-labelled under `online payment` rather than `features`.
+- **Transient error (`eval-14`):** Returned `AI service is temporarily unavailable. Please try again.` (accounting for the `14/15` brief-generation rate).
+
+To re-run the benchmark yourself:
 
 ```bash
 backend/.venv/bin/python tests/eval/run_eval.py --output tests/eval/results.json
 ```
 
-Record the real printed metrics here (even if below target — never edit expected labels just to raise a score).
+*(Report the real numbers even if below target — never edit expected labels just to raise a score.)*
 
 ---
 
@@ -193,7 +202,7 @@ See [docs/DEPLOY.md](docs/DEPLOY.md) for step-by-step instructions to deploy the
 - **In-memory rate limiting:** The per-IP limit (10 requests/minute) lives in process memory, so it resets on restart and is not shared across multiple server instances.
 - **Render free-tier cold start:** Idle backend instances sleep and may take 20–50 seconds to respond on the first request (handled in the UI with the `"Server is waking up"` message).
 - **English-only vague-term list:** Vague-term detection currently checks a fixed English list (`modern`, `simple`, `ASAP`, `soon`, `nice`, `professional`, `clean`, `cheap`, `user-friendly`).
-- **Live eval pending:** Requires a real `GEMINI_API_KEY` to execute `tests/eval/run_eval.py` and populate live benchmark metrics.
+- **Model capacity spikes:** During evaluation, `gemini-3.8-flash` (and `3.5`–`3.7`) experienced temporary `503`/`504` high-demand errors on Google's API; `GEMINI_MODEL` can be overridden to `gemini-3.5-flash-lite` or `gemini-3.1-flash-lite` without code changes.
 - **No persistence:** Refreshing or closing the tab clears the analysis and brief edits (by design, to avoid storing client messages).
 
 ### Out of Scope / Future Scope
